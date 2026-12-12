@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <meta name="theme-color" content="#0a1112">
+  <title>Aftertone</title>
+  <link rel="stylesheet" href="stage.css">
+  <script src="stage.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>aftertone<span class="brand-dot">.</span></span>
+      </div>
+      <div class="top-actions">
+        <button id="mode" class="mode" title="Switch between Windows playback and the demo"><span class="status-light"></span><span id="mode-label">Demo track</span></button>
+        <button id="pin" class="icon-button" aria-label="Always on top" aria-pressed="false" title="Always on top"><span class="glyph" aria-hidden="true">&#xe718;</span></button>
+        <button id="fullscreen" class="icon-button" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><span class="glyph" aria-hidden="true">&#xe740;</span></button>
+        <button id="settings" class="icon-button" aria-label="Stage settings" aria-expanded="false" aria-controls="settings-panel" title="Stage settings"><span class="glyph" aria-hidden="true">&#xe713;</span></button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="stage-shade"></div>
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="stage-meta">
+        <span class="stage-label"><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span> LYRIC STAGE</span>
+        <span id="lyric-status" class="lyric-status" role="status">LINE SYNC</span>
+      </div>
+      <div class="lyrics" id="lyrics">
+        <p id="previous-line" class="neighbor previous" aria-hidden="true"></p>
+        <div class="focus" id="focus"><p id="active-line" class="active-line">Stay inside the glow</p></div>
+        <p id="next-line" class="neighbor next" aria-hidden="true"></p>
+      </div>
+      <div id="empty" class="empty" hidden>
+        <h1 id="empty-title"></h1>
+        <p id="empty-copy"></p>
+        <div class="empty-actions">
+          <button id="retry" class="soft-button" hidden>Retry lookup</button>
+          <button id="import-empty" class="soft-button" hidden>Import .lrc</button>
+          <button id="try-demo" class="soft-button" hidden>Try the demo</button>
+        </div>
+      </div>
+      <div id="plain" class="plain" tabindex="0" aria-label="Unsynced lyrics" hidden></div>
+      <div class="stage-foot">
+        <span id="lyric-source"></span>
+        <span id="line-count" aria-hidden="true"></span>
+      </div>
+    </main>
+
+    <footer class="player">
+      <div class="track">
+        <div class="cover" aria-hidden="true"><img id="artwork" alt="" hidden></div>
+        <div class="track-labels"><div id="track-title" class="track-title">Windowlight</div><div id="track-artist" class="track-artist">Aftertone Demo</div></div>
+      </div>
+      <div class="transport">
+        <button id="previous" class="icon-button step" aria-label="Previous or restart track" title="Previous or restart"><span aria-hidden="true">▮◀</span></button>
+        <button id="play" class="play" aria-label="Play" title="Play or pause (Space)"><span id="play-health" aria-hidden="true">▶</span></button>
+        <button id="next" class="icon-button step" aria-label="Next track" title="Next track"><span aria-hidden="true">▶▮</span></button>
+      </div>
+      <div class="timing">
+        <div class="times"><span id="elapsed">0:17</span><span id="duration">1:02</span></div>
+        <input id="seek" type="range" min="0" max="1000" value="275" aria-label="Playback position">
+      </div>
+      <div class="sync-shift" id="sync-shift" hidden></div>
+    </footer>
+  </div>
+
+  <section id="settings-panel" class="settings-panel" aria-label="Stage settings" hidden>
+    <h2>Stage settings</h2>
+    <div class="settings-row">
+      <span id="palette-label">Palette</span>
+      <div class="palettes" role="group" aria-labelledby="palette-label">
+        <button class="swatch jade" data-palette="jade" aria-label="Jade" aria-pressed="true" title="Jade"></button>
+        <button class="swatch amber" data-palette="amber" aria-label="Amber" aria-pressed="false" title="Amber"></button>
+        <button class="swatch violet" data-palette="violet" aria-label="Violet" aria-pressed="false" title="Violet"></button>
+      </div>
+    </div>
+    <label class="settings-row" for="motion">Animate stage<input type="checkbox" id="motion" checked></label>
+    <div class="settings-row">
+      <span id="offset-label">Lyric timing</span>
+      <div class="offset" role="group" aria-labelledby="offset-label">
+        <button id="offset-down" aria-label="Show lyrics later" title="Show lyrics later">−</button>
+        <button id="offset-reset" aria-label="Reset lyric timing" title="Reset lyric timing">0.00 s</button>
+        <button id="offset-up" aria-label="Show lyrics sooner" title="Show lyrics sooner">+</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <button id="import" class="soft-button">Import .lrc</button>
+      <button id="clear" class="text-button" hidden>Remove import</button>
+    </div>
+    <button id="switch-mode" class="text-button mode-link">Switch to Windows playback</button>
+  </section>
+  <input id="file" type="file" accept=".lrc,text/plain" hidden>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
