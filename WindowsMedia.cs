@@ -16,6 +16,7 @@ internal sealed class WindowsMedia : IDisposable
     private double anchorPosition;
     private DateTimeOffset anchorTime;
     private string? artwork;
+    private DateTimeOffset retryArt;
     public MediaTrack? Latest { get; private set; }
 
     public async Task<MediaTrack?> ReadAsync()
@@ -46,6 +47,11 @@ internal sealed class WindowsMedia : IDisposable
         var album = (props.AlbumTitle ?? "").Trim();
         var key = string.Join('\u001f', source, title, artist, album);
         var changed = key != Latest?.Key;
+        if (changed || artwork == null && DateTimeOffset.UtcNow >= retryArt)
+        {
+            artwork = await ReadArtworkAsync(props);
+            retryArt = DateTimeOffset.UtcNow.AddSeconds(5);
+        }
         var playback = current.GetPlaybackInfo();
         var controls = playback.Controls;
         var playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
@@ -71,7 +77,6 @@ internal sealed class WindowsMedia : IDisposable
         previousStamp = stamp;
         previousRaw = raw;
         var position = anchorPosition + (playing ? (now - anchorTime).TotalSeconds * rate : 0);
-        if (changed) artwork = await ReadArtworkAsync(props);
         Latest = new MediaTrack(key, title, artist, album, FriendlySource(source), artwork,
             hasTimeline ? Math.Clamp(position, 0, duration ?? double.MaxValue) : null, duration, playing, rate,
             controls.IsPlayPauseToggleEnabled || (playing ? controls.IsPauseEnabled : controls.IsPlayEnabled),
@@ -85,13 +90,15 @@ internal sealed class WindowsMedia : IDisposable
         try
         {
             using var stream = await props.Thumbnail.OpenReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-            if (stream.Size is 0 or > 1_000_000) return null;
+            if (stream.Size is 0 or > 8_000_000) return null;
             var contentType = stream.ContentType;
-            if (contentType is not ("image/jpeg" or "image/png" or "image/webp" or "image/bmp")) return null;
             using var reader = new Windows.Storage.Streams.DataReader(stream);
             var length = await reader.LoadAsync((uint)stream.Size).AsTask().WaitAsync(TimeSpan.FromSeconds(2));
             var bytes = new byte[length];
             reader.ReadBytes(bytes);
+            if (bytes is [0xff, 0xd8, ..]) contentType = "image/jpeg";
+            if (bytes is [137, 80, 78, 71, ..]) contentType = "image/png";
+            if (contentType is not ("image/jpeg" or "image/png" or "image/webp" or "image/bmp")) return null;
             return $"data:{contentType};base64,{Convert.ToBase64String(bytes)}";
         }
         catch (Exception ex) when (ex is COMException or IOException or TimeoutException or UnauthorizedAccessException)

@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#0a1112">
   <title>Aftertone</title>
   <link rel="stylesheet" href="stage.css">
+  <script src="effects.js" defer></script>
+  <script src="direction.js" defer></script>
+  <script src="kinetic.js" defer></script>
   <script src="stage.js" defer></script>
 </head>
 <body>
@@ -27,14 +30,21 @@
     <main class="stage" id="stage">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="stage-shade"></div>
+      <div id="echo" aria-hidden="true"><span class="song-title"></span></div>
+      <div id="kinetic" hidden aria-hidden="true"><span slot="ticker" class="song-title"></span></div>
+      <canvas id="illustration" aria-hidden="true"></canvas>
+      <div id="intro" hidden><div id="intro-title"></div><div id="intro-artist"></div></div>
+      <div id="backing" hidden></div>
+
       <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="stage-meta">
-        <span class="stage-label"><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span> LYRIC STAGE</span>
-        <span id="lyric-status" class="lyric-status" role="status">LINE SYNC</span>
+        <span class="stage-label"><span class="signal" aria-hidden="true"><i></i><i></i><i></i></span> KINETIC</span>
+        <span id="lyric-status" class="lyric-status" role="status"></span>
       </div>
       <div class="lyrics" id="lyrics">
+        <div id="trail" aria-hidden="true"></div>
         <p id="previous-line" class="neighbor previous" aria-hidden="true"></p>
-        <div class="focus" id="focus"><p id="active-line" class="active-line">Stay inside the glow</p></div>
+        <div class="focus" id="focus"><p id="active-line" class="active-line"></p></div>
         <p id="next-line" class="neighbor next" aria-hidden="true"></p>
       </div>
       <div id="empty" class="empty" hidden>
@@ -64,7 +74,7 @@
         <button id="next" class="icon-button step" aria-label="Next track" title="Next track"><span aria-hidden="true">▶▮</span></button>
       </div>
       <div class="timing">
-        <div class="times"><span id="elapsed">0:17</span><span id="duration">1:02</span></div>
+        <div class="times"><span id="elapsed">0:18</span><span id="duration">1:02</span></div>
         <input id="seek" type="range" min="0" max="1000" value="275" aria-label="Playback position">
       </div>
       <div class="sync-shift" id="sync-shift" hidden></div>
@@ -76,12 +86,28 @@
     <div class="settings-row">
       <span id="palette-label">Palette</span>
       <div class="palettes" role="group" aria-labelledby="palette-label">
+        <button class="swatch auto" data-palette="auto" aria-label="Album cover" title="Follow album cover">Auto</button>
         <button class="swatch jade" data-palette="jade" aria-label="Jade" aria-pressed="true" title="Jade"></button>
         <button class="swatch amber" data-palette="amber" aria-label="Amber" aria-pressed="false" title="Amber"></button>
+        <button class="swatch silver" data-palette="silver" aria-label="Silver" aria-pressed="false" title="Silver"></button>
         <button class="swatch violet" data-palette="violet" aria-label="Violet" aria-pressed="false" title="Violet"></button>
       </div>
     </div>
+    <label class="settings-row" for="poster">Build phrases<input type="checkbox" id="poster" checked></label>
+    <label class="settings-row">Visual style<select id="collection"><option value="blend">Blend</option><option value="original">Aftertone</option><option value="kinetic">Kinetic</option></select></label>
+    <div id="kinetic-controls">
+      <label class="settings-row">Preset<select id="preset"><option value="custom">Custom</option><option value="minimal">Minimal</option><option value="calm">Calm</option><option value="balanced">Balanced</option><option value="hype">Hype</option><option value="chaos">Chaos</option></select></label>
+      <label class="settings-row">Phrase layout<select id="composition"></select></label>
+      <label class="settings-row">Transition<select id="transition"></select></label>
+      <small id="style-hint"></small>
+    </div>
+    <label class="settings-row">Camera<select id="camera"><option value="auto">Auto</option><option value="follow">Follow</option><option value="stream">Stream</option><option value="edit">Edit</option><option value="subtle">Subtle</option><option value="off">Off</option></select></label>
+    <label class="settings-row">Intensity<select id="intensity"><option value="balanced">Balanced</option><option value="calm">Calm</option><option value="hype">Hype</option></select></label>
+    <label class="settings-row">Backdrop<select id="lighting"><option value="art">Album haze</option><option value="drift">Drifting art</option><option value="gradient">Gradient</option><option value="flow">Flowing light</option><option value="black">Black</option></select></label>
+    <label class="settings-row" for="decorations">Word effects<input type="checkbox" id="decorations" checked></label>
     <label class="settings-row" for="motion">Animate stage<input type="checkbox" id="motion" checked></label>
+    <label class="settings-row" for="experimental"><span>Experimental features<small id="auto-info"></small></span><input type="checkbox" id="experimental"></label>
+    <label class="settings-row" for="reactive"><span>React to audio <small id="meter-info">Default PC output</small></span><input type="checkbox" id="reactive" checked></label>
     <div class="settings-row">
       <span id="offset-label">Lyric timing</span>
       <div class="offset" role="group" aria-labelledby="offset-label">

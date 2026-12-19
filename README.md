@@ -1,22 +1,43 @@
-# Aftertone
+<h1 align="center">Aftertone Legacy</h1>
 
-Aftertone is a Windows desktop lyric visualizer. Open `Aftertone.exe`, then play a song in an app that reports its track and position to Windows media controls. When there is no session at startup, the stage opens with the built-in **Windowlight** demo. Press Play to hear it.
+<p align="center">Turn the music playing on your Windows PC into animated lyrics. Words land in time with the vocals, the camera moves between phrases, and the light follows the beat.</p>
 
-- Use the button in the header to switch between the demo and Windows playback. In the initial demo, an incoming Windows session takes over automatically.
-- The gear opens palette, motion, and timing controls. A positive timing adjustment shows each lyric sooner. Click the offset value to reset it.
-- If a lyric lookup misses or has the wrong timing, choose **Import .lrc** while the song is active. The import is saved for that track. Use **Remove import** in settings to return to the online match.
-- Press **F** for fullscreen, **Esc** to exit, or **Space** to play or pause when focus is on the stage. Use the pin button to keep the window above others.
+<p align="center">
+  <a href="https://github.com/ttvhipo/AfterTone/releases/download/pre-2.0/Aftertone.exe"><strong>Download Legacy for Windows x64</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/ttvhipo/AfterTone/releases/tag/pre-2.0">Release notes &amp; checksum</a> &nbsp; · &nbsp;
+  <a href="docs/guide.md">Full guide</a>
+</p>
 
-Automatic lookup sends the song title, artist, and, when available, album and duration to [LRCLIB](https://lrclib.net/docs). Imported lyrics and display settings are stored locally. Coverage and timing depend on the lyrics available and the position the player exposes. Playback controls are enabled as the active player makes them available. The stage shows untimed lyrics as scrollable text when those are the only lyrics found.
+![The Windowlight demo in Aftertone with amber lighting and animated italic lyrics](docs/windowlight.png)
+
+This is the last desktop build before Intelligent Director. It includes the softer spotlight and both lyric renderers. [Get Aftertone 2.0](https://github.com/ttvhipo/AfterTone/tree/main) for adaptive lighting and motion controls.
+
+## First play
+
+1. Download **Aftertone.exe** above and open it. The portable build includes .NET. It runs on Windows 11 or Windows 10 version 2004 and later with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+2. Play a song in an app that shares its track and playback position with Windows media controls. To explore without a player, select the **Windowlight** demo in the header and press **Play**.
+3. Choose **Auto** in the palette row to pick up the album colours. Press **F** for fullscreen, **Esc** to leave, or **Space** to play and pause.
+
+## Make it yours
+
+- **Blend** rotates between Aftertone and Kinetic. Leave the preset on Custom and the layout and transition on Auto for the widest mix.
+- **Follow** moves across the words. **Stream** follows a path through phrases. Choose **Off** to keep the camera still.
+- **Word effects** add illustrations and gestures to English and Swedish lyrics. Switch off **Build phrases** for one word at a time.
+
+## Lyrics and privacy
+
+Aftertone prefers word timestamps. It estimates word timing for line-synced lyrics and shows plain lyrics as scrollable text. If a match is missing or incorrect, choose **Import .lrc** while the song is playing. Use the timing offset for small corrections.
+
+Automatic lookup sends track metadata to LRCLIB, NetEase, Kugou and, when needed, Lyrics.ovh. Settings and imported lyrics stay on your PC. Audio reactions use the default Windows output mix locally. Other sounds can affect the visuals. Aftertone does not save or upload audio.
 
 ## Build from source
 
-The portable x64 release includes the .NET runtime. It uses Microsoft Edge WebView2 Runtime, which must be present on the PC. The build targets Windows 11 and Windows 10 version 2004 or later.
-
-Build with the .NET 10 SDK:
+Install the .NET 10 SDK on Windows and run this command from the repository root.
 
 ```powershell
 dotnet publish Aftertone.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
 ```
 
-`WindowsMedia.cs` reads Windows media sessions and sends supported playback commands. `LyricsLibrary.cs` matches tracks against LRCLIB. The WebView ships with the stage UI, LRC parser, and demo audio synthesizer embedded in the executable.
+## Credits
+
+The Kinetic renderer adapts layout, transition, camera and lighting routines from [Kinetic Lyrics by Il-Kikkinu](https://steamcommunity.com/sharedfiles/filedetails/?id=3837239839). Aftertone runs independently of Wallpaper Engine.

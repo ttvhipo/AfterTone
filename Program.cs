@@ -24,6 +24,9 @@ internal sealed class StageWindow : Form
     private readonly LyricsLibrary library = new();
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 500 };
     private bool polling;
+    private readonly AudioMeter meter = new();
+    private readonly System.Windows.Forms.Timer pulse = new() { Interval = 30 };
+    private bool reactive;
     private bool fullscreen;
     private Rectangle previousBounds;
     private FormWindowState previousState;
@@ -44,11 +47,18 @@ internal sealed class StageWindow : Form
         FormClosed += (_, _) =>
         {
             timer.Dispose();
+            pulse.Dispose();
+            meter.Dispose();
             lyricRequest?.Cancel();
             library.Dispose();
             media.Dispose();
         };
         timer.Tick += async (_, _) => await Poll();
+        pulse.Tick += (_, _) =>
+        {
+            var (bass, snap, bands) = meter.Read();
+            if (bands != null) Post(new { type = "levels", bass, snap, bands });
+        };
     }
 
     [DllImport("dwmapi.dll")]
@@ -79,8 +89,8 @@ internal sealed class StageWindow : Form
                 var type = file switch
                 {
                     "" or "index.html" => "text/html",
-                    "stage.css" => "text/css",
-                    "stage.js" => "text/javascript",
+                    "stage.css" or "kinetic.css" => "text/css",
+                    "stage.js" or "effects.js" or "direction.js" or "kinetic.js" => "text/javascript",
                     _ => null
                 };
                 var stream = type is null ? null : typeof(StageWindow).Assembly.GetManifestResourceStream("Web/" + (file == "" ? "index.html" : file));
@@ -117,6 +127,10 @@ internal sealed class StageWindow : Form
     {
         switch (message.GetProperty("type").GetString())
         {
+            case "reactive":
+                reactive = message.GetProperty("enabled").GetBoolean();
+                UpdateMeter();
+                break;
             case "ready":
                 timer.Start();
                 await Poll();
@@ -171,6 +185,13 @@ internal sealed class StageWindow : Form
         }
     }
 
+    private void UpdateMeter()
+    {
+        bool wanted = reactive && media.Latest?.Playing == true;
+        pulse.Enabled = meter.UpdateDevice(wanted);
+        Post(new { type = "meter", available = !wanted || pulse.Enabled });
+    }
+
     private async Task Poll()
     {
         if (polling || IsDisposed) return;
@@ -178,8 +199,9 @@ internal sealed class StageWindow : Form
         try
         {
             var track = await media.ReadAsync();
+            UpdateMeter();
             var includeArtwork = track?.Key != postedTrackKey;
-            postedTrackKey = track?.Key;
+            postedTrackKey = track?.Artwork == null ? null : track.Key;
             if (track is not null && !includeArtwork) track = track with { Artwork = null };
             Post(new { type = "media", track });
         }
