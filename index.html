@@ -9,8 +9,9 @@
 <meta property="og:title" content="Aftertone — Your music, in motion.">
 <meta property="og:image" content="https://ttvhipo.github.io/AfterTone/preview.png">
 <link rel="icon" href="mark.svg"><link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 
+<script defer src="preview.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -30,7 +31,13 @@
 <a class="download" href="https://github.com/ttvhipo/AfterTone/releases/download/v2.0.0/Aftertone.exe"><svg><use href="#win"/></svg>Download for Windows</a>
 <div class="meta">Free <b>·</b> Windows 10 &amp; 11 <b>·</b> x64 <b>·</b> 56 MB</div>
 </div>
-<figure><img src="preview.png" width="1180" height="552" alt="Aftertone desktop app showing the Windowlight demo with amber lighting and animated italic lyrics"></figure>
+<figure>
+  <video id="preview" width="1180" height="552" poster="preview.png" src="aftertone.mp4" preload="none" muted loop playsinline aria-label="Silent preview of Aftertone animating lyrics on Windows"></video>
+  <img id="still" hidden src="preview.png" width="1180" height="552" alt="Aftertone showing animated lyrics with amber lighting">
+  <button type="button" id="preview-toggle" hidden aria-label="Play preview">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" fill="currentColor" d="M7 4 20 12 7 20Z"/><path class="pause" stroke-width="4" d="M8 5v14m8-14v14"/></svg>
+  </button>
+</figure>
 </section>
 <section class="wrap setup" id="setup">
 <h2>Getting <em>started.</em></h2>
