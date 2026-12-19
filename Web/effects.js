@@ -31,7 +31,7 @@ function sampleCover(image) {
   const second = ranked.find(rgb => rgb.some((v,i) => Math.abs(v - main[i]) > .45)) ?? main;
   const tint = (rgb, floor, range) => rgb.map(value => Math.round(floor + value * range)).join();
   return {
-    haze,
+    haze, saturation:Math.max(...main)-Math.min(...main),
     top: 'rgb(' + tint(main, 10, 23) + ')', bottom: 'rgb(' + tint(second, 5, 10) + ')',
     flare: tint(main, 12, 243), blue: tint(second, 9, 206), wire: tint(main, 153, 102)
   };
@@ -63,7 +63,7 @@ function takeFresh(options, history) {
 
 function animateToken(token, remaining, typewriter = false) {
   const fast = remaining < .15;
-  const duration = Number.isFinite(remaining) ? clamp(remaining * 580, 65, 230) : 150;
+  const duration = visualDuration(Number.isFinite(remaining) ? clamp(remaining * 580, 65, 230) : 150,"word");
   if (typewriter && !fast && takeFresh(['clip'],recentMoves)) {
     token.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],
       {duration, easing:'steps(' + Math.max(1,token.textContent.length) + ')'});
@@ -76,7 +76,7 @@ function animateToken(token, remaining, typewriter = false) {
   const finish = {transform:'none',opacity:1};
   if (fast) {
     // Start partway through the same gesture to keep short syllables legible.
-    token.animate([start,finish], {duration:105,delay:-40,easing:'cubic-bezier(.2,.6,.35,1)'});
+    token.animate([start,finish], {duration:visualDuration(105,"word"),delay:visualDuration(-40,"word"),easing:'cubic-bezier(.2,.6,.35,1)'});
   } else {
     token.animate([start,finish],{duration,easing:'cubic-bezier(.14,.79,.25,1.08)'});
   }
@@ -237,6 +237,7 @@ function resetLevels() {
 function hit(low, sharp) {
   tempoHit(low,sharp,performance.now());
   bass = Math.max(bass, low);
+  sharp=Math.min(1.5,sharp*mixGain.snare);
   snap = Math.max(snap, sharp);
   const now = performance.now();
   if (sharp < .29 || now - lastSpark < 115) return;
@@ -277,14 +278,14 @@ function advanceLevels(ms, demo) {
   }
   const lift=director.section==='chorus'?1.6:director.section==='bridge'?.64:1;
   director.drop=(director.drop||0)*Math.exp(-6*dt);
-  $('active-line').style.setProperty('--beat-scale', 1 + (bass*.023*lift+director.drop*.045)*strength());
+  $('active-line').style.setProperty('--beat-scale', 1 + (bass*.023*lift*mixGain.bass+director.drop*.045*mixGain.kick)*strength());
 }
 
 
 function drawEclipse(ctx, width, height, color, t) {
   const size = Math.min(width * .36, height * .42);
   const x = width / 2, y = height / 2;
-  const radius = size * (.87 + bass * .09 + .022 * Math.sin(t));
+  const radius = size * (.87 + bass * .09 * mixGain.bass + .022 * Math.sin(t));
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(-.27 + .06 * Math.sin(t * .6));
@@ -301,7 +302,7 @@ function drawEclipse(ctx, width, height, color, t) {
     ctx.fillRect(-1,-1,2,2);
     ctx.restore();
   }
-  const pulse = .38 + .29 * bass + .11 * scenePulse;
+  const pulse = .38 + (.29 * bass * mixGain.bass + .11 * scenePulse)*mixGain.pulse;
   halo(-radius, 0, width * .58, height * .74, color.blue, pulse);
   halo(radius, 0, width * .55, height * .84, color.flare, pulse);
   for (const [px,py,m] of stars) {
@@ -370,7 +371,8 @@ function softSpotlight(){
     step(now,x,y,level,limit){
       const dt=last==null ? 0 : Math.min(.075,Math.max(0,(now-last)/1000));
       last=now;
-      const speed=4.6, decay=Math.exp(-speed*dt);
+      const speed=4.6*mixGain.follow, decay=Math.exp(-speed*dt);
+      if(speed===0){vx=vy=0;x=this.x;y=this.y}
       const dx=this.x-x, dy=this.y-y;
       const ux=vx+speed*dx, uy=vy+speed*dy;
       this.x=x+(dx+ux*dt)*decay;
@@ -403,12 +405,12 @@ function drawSpotlight(ctx, width, height, color, t) {
   }
   const ink = director.section==='bridge'?color.blue:color.flare;
   const anchor = $('intro').hidden ? director.lightX ?? Number($('active-line').dataset.anchor ?? .5) : .5;
-  const energy=(bass*.08+scenePulse*.033+(director.drop||0)*.07)*strength();
+  const energy=(bass*.08*mixGain.bass+scenePulse*.033+(director.drop||0)*.07*mixGain.kick)*strength()*mixGain.pulse;
   const level=.14+energy*(director.section==='chorus'?1.2:director.section==='bridge'?.6:1);
-  posterLight.step(performance.now(),clamp(anchor,.12,.88),.5,level,.31);
-  if(!motion) posterLight.alpha=.14;
+  posterLight.step(performance.now(),clamp(anchor,.12,.88),.5,level*mixGain.light,Math.min(.6,.31*mixGain.light));
+  if(!motion) posterLight.alpha=.14*mixGain.light;
   const center=posterLight.x+.032*Math.sin(t*.53);
-  glow(width,height,center,.5+.04*Math.sin(t),.46,height/width*1.32,ink,posterLight.alpha);
+  glow(width,height,center,.5+.04*Math.sin(t),.46*(.55+.45*mixGain.soft),height/width*1.32,ink,posterLight.alpha);
   glow(width,height,1-center,.26,.92,height/width*.41,ink,.075+posterLight.alpha*.14);
   glow(width,height,.23 + .24 * Math.sin(t * .22),.98,.65,height / width,color.blue,.12);
   glow(width,height,.81,.94,.47,height / width,silver ? color.blue : '236,146,69',.1);
@@ -565,7 +567,7 @@ function revealPhrase(element, event, animate, remaining) {
   const layout = element.dataset.layout;
   if(fresh && !event.step && layout!=='path') entrance(element,event,remaining);
   if(wordGesture(current,event,remaining)) return;
-  const duration = clamp(remaining * 620 || 160,75,310);
+  const duration = visualDuration(clamp(remaining * 620 || 160,75,310),"word");
   if (layout === 'billboard' && takeFresh(['billHit'],recentMoves) && current.parentElement === element.querySelector('.type-row:nth-child(2)')) {
     current.animate([{transform:'scale(1.42)',opacity:.15},{transform:'scale(.96)',offset:.74},{transform:'none'}],
       {duration,easing:'ease-out'});
@@ -768,7 +770,7 @@ function followToken(element, step, animate, remaining) {
     const transform=step===element.tokens.length-1?'none':'translate('+x+'px,'+y+'px) scale('+(1+.056*k)+')';
     const old=getComputedStyle(strip).transform;
     strip.style.transform=transform;
-    if(step) strip.animate([{transform:old},{transform}],{duration:clamp(remaining*500,90,330),easing:'ease-out'});
+    if(step) strip.animate([{transform:old},{transform}],{duration:visualDuration(clamp(remaining*500,90,330),"camera"),easing:'ease-out'});
     return;
   }
   const current = element.tokens[step];
@@ -787,6 +789,6 @@ function followToken(element, step, animate, remaining) {
   strip.style.transform = target;
   if (animate && previous !== 'none') {
     strip.animate([{transform:previous},{transform:target}],
-      {duration:clamp(remaining * 680 || 180,65,330),easing:'cubic-bezier(.21,.64,.27,1)'});
+      {duration:visualDuration(clamp(remaining * 680 || 180,65,330),"word"),easing:'cubic-bezier(.21,.64,.27,1)'});
   }
 }

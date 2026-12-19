@@ -1,22 +1,43 @@
-<h1 align="center">Aftertone Legacy</h1>
+<h1 align="center">Aftertone 2.0</h1>
 
 <p align="center">Turn the music playing on your Windows PC into animated lyrics. Words land in time with the vocals, the camera moves between phrases, and the light follows the beat.</p>
 
 <p align="center">
-  <a href="https://github.com/ttvhipo/AfterTone/releases/download/pre-2.0/Aftertone.exe"><strong>Download Legacy for Windows x64</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/ttvhipo/AfterTone/releases/tag/pre-2.0">Release notes &amp; checksum</a> &nbsp; · &nbsp;
+  <a href="https://github.com/ttvhipo/AfterTone/releases/download/v2.0.0/Aftertone.exe"><strong>Download 2.0 for Windows x64</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/ttvhipo/AfterTone/releases/tag/v2.0.0">Release notes &amp; checksum</a> &nbsp; · &nbsp;
   <a href="docs/guide.md">Full guide</a>
 </p>
 
 ![The Windowlight demo in Aftertone with amber lighting and animated italic lyrics](docs/windowlight.png)
 
-This is the last desktop build before Intelligent Director. It includes the softer spotlight and both lyric renderers. [Get Aftertone 2.0](https://github.com/ttvhipo/AfterTone/tree/main) for adaptive lighting and motion controls.
+**Prefer the previous version?** [Download the last build before 2.0](https://github.com/ttvhipo/AfterTone/releases/download/pre-2.0/Aftertone.exe) or [browse its source](https://github.com/ttvhipo/AfterTone/tree/legacy). The two versions keep separate settings.
 
 ## First play
 
 1. Download **Aftertone.exe** above and open it. The portable build includes .NET. It runs on Windows 11 or Windows 10 version 2004 and later with [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 2. Play a song in an app that shares its track and playback position with Windows media controls. To explore without a player, select the **Windowlight** demo in the header and press **Play**.
 3. Choose **Auto** in the palette row to pick up the album colours. Press **F** for fullscreen, **Esc** to leave, or **Space** to play and pause.
+
+## Intelligent Director
+
+Open **Settings → Director → Intelligent**. Try a track with a sparse intro and a fast verse. Watch the lighting build as the drums come in and the entrances shorten as the vocals speed up.
+
+| Mode | What happens |
+| --- | --- |
+| **Classic** · default | Keeps the familiar movement and soft spotlight. |
+| **Intelligent** | Adapts 17 controls to the audio, lyric pacing and repeated sections. |
+| **Manual** | Keeps your chosen levels fixed while the music drives the effects. |
+
+Want stronger bass with a steady camera? Raise **Bass impact** to 145% and lower **Camera shake**. Click **Auto** beside each slider to hold that setting. The other controls keep adapting. Double-click a slider to reset it.
+
+<details>
+<summary>See the Director controls</summary>
+
+![Director panel with bass impact fixed at 145 percent](docs/director.png)
+
+The white handle shows your preference. The coloured bar shows the live response. Background quality ranges from Low to Ultra, with Balanced selected on first launch.
+
+</details>
 
 ## Make it yours
 

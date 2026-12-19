@@ -682,6 +682,8 @@ function build(words,times,lineT,lineDur,custom){
   // fast lines (rap verses): squeeze every animation so it finishes well inside the line
   let fast=lineDur&&lineDur<2.4?Math.max(.28,lineDur/2.4):1;
   if(S.moodOn){const b=S.mood.bpm,sp=b?(b>140?.82:b<85?1.25:1):1,e=S.moodNow<.3?1.15:S.moodNow>.7?.88:1;fast=Math.min(1.35,fast*sp*e)}
+  const exitPace=fast;
+  if(studioDirector.enabled())fast=clamp(fast/mixGain.word,.14,Math.max(.32,Math.min(1.7,lineDur*.7)));
   for(const part of parts){
     const sc=part.scr,box=document.createElement('div'),exit=document.createElement('div'),cam=document.createElement('div');
     box.className='box';exit.className='exit';cam.className='cam';
@@ -743,7 +745,7 @@ function build(words,times,lineT,lineDur,custom){
       if(pan0||pan1)q.cam.animate([{translate:`${(pan0*W0).toFixed(1)}px`},{translate:`${(pan1*W0).toFixed(1)}px`}],{duration:lineDur*1000,easing:'linear',fill:'forwards'})}}
   const follow=camEff()==='follow'&&S.followZ>0;
   if(camOn()&&!follow&&(S.camMode==='tiktok'||S.camMode==='subtle'))camEnter(P,U,lineDur);
-  const C={g,P,U,spans,hot:null,th,fast,follow,z:S.followZ,shot:S.camShot||'follow',end:lineDur?lineT+lineDur:0,start:lineT,isTitle:lineT<-1e8};if(follow)camFollowStart(C);
+  const C={g,P,U,spans,hot:null,th,fast:exitPace,follow,z:S.followZ,shot:S.camShot||'follow',end:lineDur?lineT+lineDur:0,start:lineT,isTitle:lineT<-1e8};if(follow)camFollowStart(C);
   if(journey()&&S.canvasMove)canvasArrange(C);
   if(streamOn()&&S.pathLine)pathArrange(C);
   return C;
@@ -762,12 +764,13 @@ function retire(c){
   if(!c.noCanvas){if(journey()&&c.P){if(canvasKeep(c))return;if(diveMaybe(c))return}else if(CV.live.length)canvasClear()}
   if(c.bg)return;
   for(const {scr,exit} of c.P){
-    if(c.fast<1)exit.style.transitionDuration=(.4*c.fast).toFixed(2)+'s';
-    S.exitFast=c.fast<1?Math.max(.35,c.fast*.8):1;
+    if(studioDirector.enabled())exit.style.transitionDuration=visualDuration(.55,'phrase')+'s';
+    if(c.fast<1)exit.style.transitionDuration=visualDuration(.4*c.fast,"phrase").toFixed(2)+'s';
+    S.exitFast=visualDuration(c.fast<1?Math.max(.35,c.fast*.8):1,"phrase");
     const ms=inScreen(scr,()=>(THEMES[c.th]||THEMES.slam).out(exit,scr));if(ms)c.exitMs=Math.max(c.exitMs||0,ms);
     if(c.fast<1&&ms){exit.style.transition=`opacity ${(.45*c.fast+.25).toFixed(2)}s ease ${(.1*c.fast).toFixed(2)}s`;exit.style.opacity=0}
   }
-  setTimeout(()=>{c.g.style.transition='opacity .45s ease';c.g.style.opacity=0;setTimeout(()=>c.g.remove(),500)},Math.max(700,(c.exitMs||0)+60));
+  setTimeout(()=>{c.g.style.transition='opacity .45s ease';c.g.style.opacity=0;setTimeout(()=>c.g.remove(),500)},Math.max(visualDuration(700,"phrase"),(c.exitMs||0)+60));
 }
 function showLine(i){
   crumb('L');
@@ -895,6 +898,7 @@ function onAudio(a){
   AU.dist=AU.dist*.9+((AU.flat>AU.flatA+.08&&tot>.55)?.1:0);
   // vocal presence: mids standing out
   AU.vocal=AU.vocal*.92+Math.min(1,mid/Math.max(.15,(low+high)*.6))*.08;
+  studioDirector.audio(low,mid,high,tot,AU.vocal,AU.lastDrop);
   // section energy (~3s) relative to the song's running average
   if(S.playing){AU.e3=(AU.e3??tot)*.985+tot*.015;AU.eSong=(AU.eSong??tot)*.999+tot*.001;AU.secE=Math.max(0,Math.min(1,.5+(AU.e3-AU.eSong)*2.2))}
 }
@@ -906,7 +910,11 @@ function rgbaOf(css,a){_cx.fillStyle='#000';_cx.fillStyle=css;const v=_cx.fillSt
   if(v[0]==='#'){r=parseInt(v.slice(1,3),16);g=parseInt(v.slice(3,5),16);b=parseInt(v.slice(5,7),16)}else{[r,g,b]=v.match(/[\d.]+/g).map(Number)}
   return[r|0,g|0,b|0,a]}
 function drawLight(){const L=$('light');if(!L||!L.getContext)return;const acc=getComputedStyle(root).getPropertyValue('--accent').trim()||'#fff';
-  if(acc===drawLight.k)return;drawLight.k=acc;const x=L.getContext('2d');x.clearRect(0,0,256,256);
+  const resolution=studioDirector.resolution();
+  if(acc===drawLight.k&&L.width===resolution)return;
+  drawLight.k=acc;
+  L.width=L.height=resolution;
+  const x=L.getContext('2d');x.scale(resolution/256,resolution/256);x.clearRect(0,0,256,256);
   const [r,g,b]=rgbaOf(acc,1),c=(rr,gg,bb,a)=>`rgba(${rr},${gg},${bb},${a})`,w=v=>Math.round(v*.85+255*.15);
   const G=x.createRadialGradient(128,128,0,128,128,128);G.addColorStop(0,c(w(r),w(g),w(b),1));G.addColorStop(.18,c(r,g,b,.7));G.addColorStop(.4,c(r,g,b,.3));G.addColorStop(.68,c(r,g,b,0));
   x.fillStyle=G;x.fillRect(0,0,256,256)}
@@ -949,13 +957,22 @@ function linePulse(kf,o){const c=S.cur;if(c&&c.P)for(const q of c.P){const bx=q.
 function liveUnits(){const c=S.cur;return c?c.U.filter(u=>u.on):[]}
 let lamp=softSpotlight(), aimX=.5, aimY=.5, brightness=0;
 function swell(amount){
-  if(S.flashes && S.playing && S.react)lamp.boost=Math.max(lamp.boost,amount);
+  if(S.flashes && S.playing && S.react)lamp.boost=Math.max(lamp.boost,amount*mixGain.light*mixGain.pulse);
 }
 function glide(now){
-  lamp.step(now,aimX,aimY,brightness,.46);
+  lamp.step(now,aimX,aimY,brightness*mixGain.light,Math.min(.7,.46*mixGain.light));
+  if(now-(S.driftAt||0)>200 && (studioDirector.enabled()||S.rateChanged)){
+    S.driftAt=now;
+    for(const a of [...$('bg').getAnimations(),...$('anim').getAnimations({subtree:true})]){
+      if(a.effect.getTiming().iterations===Infinity)a.updatePlaybackRate(mixGain.drift);
+    }
+    S.rateChanged=studioDirector.enabled();
+  }
   const L=$('light');
+  if(L.width!==studioDirector.resolution())drawLight();
   L.style.transform=`translate3d(${(lamp.x*W).toFixed(2)}px,${(lamp.y*H).toFixed(2)}px,0)`;
   L.style.opacity=lamp.alpha.toFixed(3);
+  L.style.scale=studioDirector.enabled()?(.55+.45*mixGain.soft).toFixed(3):'';
 }
 function aimLight(){
   const c=S.cur,L=$('light');if(!c||!S.scene){return}
@@ -993,7 +1010,7 @@ function camEff(){
   // no sections found: pick one for the whole song, livelier songs lean to Follow
   const h=hashStr((S.title||'')+'|'+(S.artist||'')+'|cam')%100;return h<(S.fontBias==='intense'?85:70)?'follow':'stream';
 }
-const camK=()=>(S.camMode==='subtle'?.45:1)*(.55+.75*(S.react??.6));
+const camK=()=>(S.camMode==='subtle'?.45:1)*(.55+.75*(S.react??.6))*mixGain.motion;
 function camCams(){const c=S.cur;return c&&c.P?c.P.map(q=>({cam:q.cam,scr:q.scr})):[]}
 function camEnter(P,U,lineDur){
   if(!camOn())return;const k=camK(),ctx=S.lineCtx||{},h=hashStr((ctx.text||'')+'|cam|'+(ctx.rep||0)),dir=h&1?1:-1;
@@ -1012,7 +1029,7 @@ function camEnter(P,U,lineDur){
       kf=[{transform:`scale(${z})`},{transform:`scale(${(z-1)*.88+1})`,offset:.3},{transform:'scale(1)'}];o={duration:Math.min(1100,Math.max(650,(lineDur||1)*380)),easing:'cubic-bezier(.75,0,.2,1)'}}
     else if(mv==='rise'){kf=[{transform:`translateY(${H0*.2*k}px) scale(${1+.05*k})`},{transform:'none'}];o={duration:560,easing:'cubic-bezier(.05,.9,.1,1)'}}
     else {kf=[{transform:'rotate(0deg) scale(1)'},{transform:`rotate(${dir*3.2*k}deg) scale(${1+.045*k})`}];o={duration:Math.max(800,(lineDur||2)*1000),easing:'cubic-bezier(.3,0,.2,1)',fill:'forwards'}}
-    try{cam.animate(kf,o)}catch(e){}}
+    try{cam.animate(kf,{...o,duration:visualDuration(o.duration,"camera")})}catch(e){}}
 }
 // beat punch: quick zoom + tilt that snaps back (individual props, so it layers on the entrance move)
 
@@ -1035,11 +1052,11 @@ function camAnim(c,cam,kf,opt){
 function camFollowTo(c,x,y,instant,hold,gap){
   for(const q of c.P){const cam=q.cam,tx=q.scr.w/2-x,ty=q.scr.h/2-y,tgt=`${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
     if(instant){cam.style.translate=tgt;cam.style.scale='1';continue}
-    const dur=Math.round(Math.max(280,Math.min(620,(gap||.6)*1000*.85)));
+    const dur=Math.min(980,visualDuration(Math.round(Math.max(280,Math.min(620,(gap||.6)*1000*.85))),"camera"));
     const a=camAnim(c,cam,[{translate:camCur(cam,'translate'),scale:camCur(cam,'scale')},{translate:tgt,scale:'1'}],{duration:dur,easing:EASE});
     // held note: keep drifting gently instead of freezing
     if(hold>1.1){const ang=(hashStr(tgt)%628)/100,d=Math.min(q.scr.w,q.scr.h)*.035,dx=Math.cos(ang)*d,dy=Math.sin(ang)*d;
-      a.next=()=>camAnim(c,cam,[{translate:tgt},{translate:`${(tx+dx).toFixed(1)}px ${(ty+dy).toFixed(1)}px`}],{duration:Math.round((hold-dur/1000)*1000),easing:'cubic-bezier(.3,0,.4,1)'})}}
+      a.next=()=>camAnim(c,cam,[{translate:tgt},{translate:`${(tx+dx).toFixed(1)}px ${(ty+dy).toFixed(1)}px`}],{duration:Math.max(1,Math.round((hold-dur/1000)*1000)),easing:'cubic-bezier(.3,0,.4,1)'})}}
 }
 function camFollowStart(c){
   if(!c||!c.follow)return;let first=null;for(const u of c.U)if(u.geo&&!u.el.classList.contains('ghost')&&(!first||u.t<first.t))first=u;
@@ -1078,13 +1095,18 @@ function journey(){return camEff()==='follow'&&camOn()}
 function streamOn(){return S.layout==='auto'&&camEff()==='stream'&&camOn()}
 const ST={live:[],lastIdx:-9};
 function streamClear(){const L=ST.live;ST.live=[];ST.path=null;ST.cam=null;for(const o of L){o.noCanvas=true;retire(o)}}
+function fadeMemory(c){
+  if(!studioDirector.enabled()||!c.g)return;
+  c.g.animate([{opacity:1},{opacity:0}],{delay:1750*mixGain.linger,duration:450,fill:'forwards'});
+}
 function streamKeep(c){
   const i=S.idx,L=S.lines[i];
   if(c.isTitle||!c.end||!L||!L.text||ST.lastIdx!==i-1||!c.path){streamClear();ST.lastIdx=i;return false}
-  ST.lastIdx=i;ST.live.push(c);return true;
+  ST.lastIdx=i;ST.live.push(c);fadeMemory(c);return true;
 }
 const PATH_AIM={right:[.4,.52],down:[.42,.4],diag:[.42,.42],vert:[.5,.38],wave:[.42,.5],crescendo:[.42,.56],rise:[.42,.58],slam:[.5,.5],arc:[.5,.5]};
 function pathCamTo(x,y,dur,ease){
+  dur=visualDuration(dur,"camera");
   ST.cam={x,y};const all=ST.live.concat(S.cur?[S.cur]:[],ST.pending?[ST.pending]:[]);
   for(const c of all)for(const q of c.P){if(q.pa){try{q.pa.commitStyles()}catch(e){}q.pa.cancel()}
     const o=c.o||{x:0,y:0},from=getComputedStyle(q.exit).translate,to=`${(o.x-x).toFixed(1)}px ${(o.y-y).toFixed(1)}px`;q.exit.style.translate=to;
@@ -1131,7 +1153,7 @@ function streamArrange(C){
     if(y1<y0){y0=H*.4;y1=H*.6}
     const tn=H*(S.lastComp==='stream'?.56:.6)-(y0+y1)/2;C.srect[qi]={y0,y1};C.sty[qi]=tn;
     q.exit.style.translate=`0px ${tn.toFixed(1)}px`;
-    q.exit.animate([{translate:`0px ${(tn+H*.32).toFixed(1)}px`},{translate:`0px ${tn.toFixed(1)}px`}],{duration:700,easing:EASE});
+    q.exit.animate([{translate:`0px ${(tn+H*.32).toFixed(1)}px`},{translate:`0px ${tn.toFixed(1)}px`}],{duration:visualDuration(700,"phrase"),easing:EASE});
     // the camera moves down: every older line slides up by the same amount, so the stack keeps its spacing
     const prev=ST.live[ST.live.length-1];if(!prev||!prev.srect||!prev.srect[qi])return;
     const gap=S.lastComp==='stream'?H*.012:H*.08,bottom=prev.srect[qi].y1+prev.sty[qi],delta=Math.min(-H*.1,(y0+tn-gap)-bottom);
@@ -1139,7 +1161,7 @@ function streamArrange(C){
       if(pq.sa){try{pq.sa.commitStyles()}catch(e){}pq.sa.cancel()}
       const from=getComputedStyle(pq.exit).translate,ny=o.sty[qi]+delta;o.sty[qi]=ny;
       pq.exit.style.translate=`0px ${ny.toFixed(1)}px`;
-      pq.sa=pq.exit.animate([{translate:from==='none'?'0px 0px':from},{translate:`0px ${ny.toFixed(1)}px`}],{duration:700,easing:EASE})}
+      pq.sa=pq.exit.animate([{translate:from==='none'?'0px 0px':from},{translate:`0px ${ny.toFixed(1)}px`}],{duration:visualDuration(700,"phrase"),easing:EASE})}
   });
   // fade a little with age, drop lines that are off the top
   const n=ST.live.length;
@@ -1229,7 +1251,7 @@ function canvasKeep(c){
   if(clear){canvasClear();CV.lastIdx=i;CV.n=0;CV.limit=2+hashStr((L&&L.text||'')+'|cv')%4;return false}
   // park this line where it is in the world; the camera then travels to the next spot
   if(!CV.live.find(o=>o.c===c))CV.live.push({c,x:CV.cam.x,y:CV.cam.y,rects:lineRects(c),tx:0,ty:0,s:1});
-  c.bg=true;
+  c.bg=true;fadeMemory(c);
   const dirs=[[1,0],[0,1],[-1,0],[.8,.8],[-.8,.8],[.8,-.8],[0,-1]],h=hashStr(L.text+'|dir'+i);
   let d=dirs[h%dirs.length];if(CV.dir&&d[0]===-CV.dir[0]&&d[1]===-CV.dir[1])d=dirs[(h+1)%dirs.length];CV.dir=d;
   const from={...CV.cam},to={x:CV.cam.x+d[0]*.8,y:CV.cam.y+d[1]*.72};CV.cam=to;CV.n++;CV.lastIdx=i;
@@ -1240,7 +1262,7 @@ function canvasKeep(c){
 // once the new line exists: older lines shrink, fade with age and get pushed clear of it
 function canvasArrange(C){
   const m=S.canvasMove;S.canvasMove=null;if(!m)return;
-  for(const q of C.P){const a=`${((m.to.x-m.from.x)*q.scr.w).toFixed(1)}px ${((m.to.y-m.from.y)*q.scr.h).toFixed(1)}px`;q.exit.animate([{translate:a},{translate:'0px 0px'}],{duration:750,easing:EASE})}
+  for(const q of C.P){const a=`${((m.to.x-m.from.x)*q.scr.w).toFixed(1)}px ${((m.to.y-m.from.y)*q.scr.h).toFixed(1)}px`;q.exit.animate([{translate:a},{translate:'0px 0px'}],{duration:visualDuration(750,"phrase"),easing:EASE})}
   const n=CV.live.length;
   CV.live.forEach((o,k)=>{const age=n-k,op=age===1?.22:.08,sc=age===1?.62:.45;
     o.c.g.style.transition='opacity .8s ease';o.c.g.style.opacity=op;
@@ -1264,7 +1286,7 @@ function canvasArrange(C){
       const cs=getComputedStyle(pq.exit),fromT=cs.translate==='none'?'0px 0px':cs.translate,fromS=cs.scale==='none'?'1':cs.scale;
       if(pq.cv){try{pq.cv.commitStyles()}catch(e){}pq.cv.cancel()}
       const toT=`${tx.toFixed(1)}px ${ty.toFixed(1)}px`;pq.exit.style.translate=toT;pq.exit.style.scale=String(sc);
-      pq.cv=pq.exit.animate([{translate:fromT,scale:fromS},{translate:toT,scale:String(sc)}],{duration:750,easing:EASE})})});
+      pq.cv=pq.exit.animate([{translate:fromT,scale:fromS},{translate:toT,scale:String(sc)}],{duration:visualDuration(750,"phrase"),easing:EASE})})});
 }
 function camTravelOut(c){
   if(!c||!c.P)return;const h=hashStr(String(c.end||0)),dirs=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7]],d=dirs[h%dirs.length];
@@ -1274,13 +1296,13 @@ function camTravelOut(c){
     cam.animate([{translate:`${cur[0]||0}px ${cur[1]||0}px`,scale:sc},{translate:`${((cur[0]||0)-d[0]*q.scr.w*1.3).toFixed(1)}px ${((cur[1]||0)-d[1]*q.scr.h*1.3).toFixed(1)}px`,scale:sc,opacity:.4}],{duration:650,easing:EASE,fill:'forwards'})}
 }
 function camPunch(now){
-  if(!camOn()||now-CAM.lastPunch<210)return;CAM.lastPunch=now;const k=camK();
+  if(!camOn()||now-CAM.lastPunch<210)return;CAM.lastPunch=now;const k=camK()*mixGain.shake*mixGain.kick;
   for(const {cam} of camCams()){CAM.pulse&&CAM.pulse.cancel();
     CAM.pulse=camEff()==='follow'?cam.animate([{scale:`${1+.035*k}`},{scale:'1'}],{duration:200,easing:'cubic-bezier(.15,.85,.3,1)'}):cam.animate([{scale:`${1+.055*k}`,rotate:`${pick([-1,1])*1.4*k}deg`},{scale:'1',rotate:'0deg'}],{duration:230,easing:'cubic-bezier(.15,.85,.3,1)'})}
 }
 // drop: heavy zoom-shake that decays
 function camShake(){
-  if(!camOn())return;const k=camK(),kf=[];
+  if(!camOn())return;const k=camK()*mixGain.shake,kf=[];
   for(let i=0;i<=9;i++){const d=(1-i/9),a=(i%2?1:-1)*rnd(10,22)*d*k,b=rnd(-14,14)*d*k;kf.push({translate:`${a.toFixed(1)}px ${b.toFixed(1)}px`,scale:`${1+.08*d*k}`,rotate:`${(a*.08).toFixed(2)}deg`})}
   kf[kf.length-1]={translate:'0px 0px',scale:'1',rotate:'0deg'};
   if(camEff()==='follow')for(const f of kf){delete f.translate;delete f.rotate}
@@ -1332,14 +1354,20 @@ function runFx(now){
   // base glow: bass breathes it, heavy/distorted sections push it brighter
   const heat=Math.min(1,AU.dist*1.6);
   const scf=sceneOf(),chorusBoost=S.lineCtx&&S.lineCtx.chorus?.12:0,brk=S.cur&&S.cur.isBreak?-.05:0,lm=scf?scf.light:1;
-  brightness=Math.min(.38,Math.max(.05,(.14+(AU.low*AU.low*.19+heat*.14+chorusBoost*.6)*R+brk)*lm));
+  brightness=Math.min(.38,Math.max(.05,(.14+((AU.low*AU.low*.19*mixGain.bass+heat*.14)*mixGain.pulse+chorusBoost*.6)*R+brk)*lm));
   // bg also lifts a little with bass/heat
-  const bg=Math.min(1,(.42+AU.low*.25*R+heat*.2*R)*(scf?scf.bg:1)).toFixed(2);if(bg!==S.fxBg){S.fxBg=bg;$('bg').style.opacity=bg}
-  if(ev.kick){const k=ev.kick;ev.kick=0;swell((.06+.09*k)*R);
-    linePulse([{scale:1+.03*R*(.5+k)},{scale:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
-  if(ev.hat)ev.hat=0;   // (hi-hat glint removed: it strobed a white shadow on the sung word)
-  if(ev.drop){ev.drop=0;swell(.17*R);
-    linePulse([{scale:1+.07*R},{scale:1}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)'})}
+  const bg=Math.min(1,(.42+(AU.low*.25*mixGain.bass+heat*.2)*mixGain.pulse*R)*(scf?scf.bg:1)).toFixed(2);if(bg!==S.fxBg){S.fxBg=bg;$('bg').style.opacity=bg}
+  if(ev.kick){const k=ev.kick;ev.kick=0;swell((.06+.09*k)*R*mixGain.kick);
+    linePulse([{scale:1+.03*R*(.5+k)*mixGain.kick*mixGain.motion},{scale:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'})}
+  if(ev.hat){
+    ev.hat=0;
+    if(studioDirector.enabled()&&AU.mid>.28&&now-(S.snapAt||0)>210){
+      S.snapAt=now;
+      linePulse([{scale:1+.018*R*mixGain.snare*mixGain.motion},{scale:1}],{duration:145,easing:'ease-out'});
+    }
+  }   // (hi-hat glint removed: it strobed a white shadow on the sung word)
+  if(ev.drop){ev.drop=0;swell(.17*R*mixGain.bass);
+    linePulse([{scale:1+.07*R*mixGain.bass*mixGain.motion},{scale:1}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)'})}
   if(now-(S.fxGlowT||0)>350){S.fxGlowT=now;const g=(Math.round((.08+AU.vocal*.22*R)/.04)*.04).toFixed(2);if(g!==S.fxGlow){S.fxGlow=g;stage.style.setProperty('--glow',g+'em')}}
 }
 function classify(out){
@@ -1356,7 +1384,7 @@ function tickWords(now,p){
   if(camOn()&&(S.camMode==='tiktok'||S.camMode==='subtle')){if(CAM.dropPending){CAM.dropPending=false;camShake()}else if(now-AU.lastKick<34)camPunch(now)}
   CAM.dropPending=false;
   for(const u of c.U){if(u.lead==null)u.lead=entryLead(u);const on=p+u.lead>=u.t||(kickNow&&!u.on&&u.t-p<.12+u.lead&&u.t-p>0);if(on!==u.on){u.on=on;
-    if(on&&u.kf){u.el.style.opacity=u.op;u.el.classList.add('on');const a=u.el.animate(u.kf,{duration:u.kfDur,fill:'forwards'});
+    if(on&&u.kf){u.el.style.opacity=u.op;u.el.classList.add('on');const a=u.el.animate(u.kf,{duration:visualDuration(u.kfDur,"word"),fill:'forwards'});
       a.onfinish=()=>{u.el.style.transform=u.final;a.cancel()};
       if(u.impact&&!c.flashed){c.flashed=true;setTimeout(impactFlash,u.impact.at)}
       continue}
@@ -1514,6 +1542,10 @@ function profile(){
   const layout=choice('composition'),theme=choice('transition');
   S.layout=layout==='auto'?p.layout||'auto':layout;
   S.theme=theme==='auto'?p.theme:theme;
+  if(studioDirector.smart()&&theme==='auto'&&choice('preset')==='custom'){
+    if(mixGain.motion<.81)S.theme='smooth';
+    if(mixGain.motion>1.02)S.theme='energetic';
+  }
   S.chaos=p.chaos;
   const intensity={calm:.46,balanced:1,hype:1.28}[choice('intensity')];
   S.react=clamp(p.react*intensity,.12,1);
@@ -1522,6 +1554,7 @@ function profile(){
   S.flashes=choice('intensity')!=='calm';
   S.mood.bpm=director.bpm;
   S.mood.intensity=clamp(.45+director.energy*.5,.25,.93);
+  if(studioDirector.smart())S.moodNow=clamp((mixGain.motion-.56)*1.5,.1,.95);
   S.fontBias=S.moodNow>.68?'intense':S.moodNow<.35?'calm':null;
   const box=ui('stage'), pad=fullscreen?14:Math.min(96,box.clientHeight*.16);
   W=box.clientWidth;H=box.clientHeight;

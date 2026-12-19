@@ -1,3 +1,13 @@
+# Aftertone 2.0 for Windows
+
+Open Aftertone.exe, then choose **Settings → Director → Intelligent**. This build has its own WebView profile. It starts in Classic with Balanced background quality and remembers your choices locally.
+
+- **Classic** keeps the original visual behavior. **Intelligent** estimates energy, percussion, vocal presence and tempo locally and combines those signals with lyric density, repeated hooks, sections and the selected palette. It can still follow lyric pacing with audio reactivity off.
+- In Intelligent mode, the white handle sets your preference and the colored fill shows the current response. Select **Auto** beside a slider to fix its multiplier, then **Fixed** to unlock it. In **Manual**, every multiplier is fixed. Music can still drive effects. Fixed bass impact controls gain, not constant bass.
+- Double-click a slider to reset it. Reset adjustments clears all locks and restores the 17 defaults. Phrase and camera choices apply to upcoming movements. Timing controls never rewrite the lyric timestamps. Short phrases limit slow transitions, and old lines may leave early to avoid crowding.
+- **Background quality** sets canvas resolution and the size of the Kinetic glow texture. Ultra uses the display pixel ratio for the main canvas. Balanced is recommended on older GPUs. The selection applies across modes.
+- Use **Blend**, the **Custom** preset and **Auto** layout, transition, palette and camera for the widest range of adaptive choices. The existing controls still take precedence. Audio features are estimates from the full PC mix and cannot perfectly isolate individual instruments or vocals.
+
 # Using Aftertone
 
 Aftertone is a Windows desktop lyric visualizer. Open `Aftertone.exe`, then play a song in an app that reports its track and position to Windows media controls. When there is no session at startup, the stage opens with the built-in **Windowlight** demo. Press Play to hear it.

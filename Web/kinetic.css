@@ -82,3 +82,7 @@
 .ghost{color:transparent;-webkit-text-stroke:max(1px,.012em) var(--text)}
 .world,#stage{position:absolute;inset:0;pointer-events:none;color:var(--text);--text:#f4f1ea;--dim:.55}
 .world{background:#08080b;overflow:hidden}#shade{opacity:.9}.world.still *{animation-play-state:paused!important}
+
+:host(.graded) #bg,:host(.graded) #anim {filter:saturate(var(--tone-color)) brightness(var(--tone-ambient))}
+:host(.graded) #light {filter:saturate(var(--tone-color))}
+:host(.graded) .ws.hot {text-shadow:0 0 calc(var(--glow,.12em)*var(--tone-glow)) color-mix(in srgb,var(--accent) 70%,transparent)}

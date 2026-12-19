@@ -35,7 +35,7 @@ internal sealed class StageWindow : Form
 
     public StageWindow()
     {
-        Text = "Aftertone";
+        Text = "Aftertone 2.0";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = web.DefaultBackgroundColor;
         MinimumSize = new Size(520, 425);
@@ -75,7 +75,7 @@ internal sealed class StageWindow : Form
     {
         try
         {
-            var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aftertone", "WebView");
+            var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aftertone", "WebView-2");
             var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             await web.EnsureCoreWebView2Async(environment);
             var core = web.CoreWebView2;
@@ -90,7 +90,7 @@ internal sealed class StageWindow : Form
                 {
                     "" or "index.html" => "text/html",
                     "stage.css" or "kinetic.css" => "text/css",
-                    "stage.js" or "effects.js" or "direction.js" or "kinetic.js" => "text/javascript",
+                    "intelligence.js" or "stage.js" or "effects.js" or "direction.js" or "kinetic.js" => "text/javascript",
                     _ => null
                 };
                 var stream = type is null ? null : typeof(StageWindow).Assembly.GetManifestResourceStream("Web/" + (file == "" ? "index.html" : file));

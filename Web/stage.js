@@ -913,7 +913,7 @@ document.addEventListener('keydown', e => {
     else if (fullscreen && bridge) send({ type: 'exitFullscreen' });
   }
   if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.code === 'Space' && !e.target.closest('button,input,select,[tabindex]') && track?.canToggle) {
+  if (e.code === 'Space' && !e.target.closest('button,input,select,summary,[tabindex]') && track?.canToggle) {
     e.preventDefault();
     transport('toggle');
   }
@@ -991,7 +991,7 @@ function renderScene() {
   const height = canvas.clientHeight;
   if (!width || !height) return;
   // Keep the soft lighting layer inexpensive. Typography stays at native resolution.
-  const ratio = Math.min(devicePixelRatio, Math.sqrt(780000 / (width * height)));
+  const ratio = Math.min(devicePixelRatio, Math.sqrt(studioDirector.pixels() / (width * height)));
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
@@ -1017,6 +1017,7 @@ new ResizeObserver(renderScene).observe(canvas);
 let lastProgress = -Infinity;
 function frame(now) {
   const position = positionNow();
+  studioDirector.frame(now,position);
   renderLyrics(position);
   if (now - lastProgress >= 65) {
     updateProgress(position);
@@ -1024,7 +1025,7 @@ function frame(now) {
   }
   if (motion && now - toneFrame > 31) {
     advanceLevels(now - toneFrame, reactive && Boolean(demoNode));
-    sceneTime += Math.min(now - toneFrame, 55) / (track?.playing || demoNode ? 1450 : 3600);
+    sceneTime += mixGain.drift * Math.min(now - toneFrame, 55) / (track?.playing || demoNode ? 1450 : 3600);
     toneFrame = now;
     scenePulse *= .86;
     if(!kinetic.active()) renderScene();
@@ -1032,6 +1033,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+studioDirector.init();
 directionSettings();
 kinetic.init();
 applyStyle();

@@ -313,3 +313,21 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2
 #kinetic-controls select {max-width:124px;}
 .settings-panel {scrollbar-width:thin;scrollbar-color:#506761 #142021;}
 
+
+.settings-panel {width:min(336px,calc(100vw - 32px));overscroll-behavior:contain}
+.director-box {display:grid;grid-template-columns:1fr auto;align-items:center;padding:11px 12px;background:#0d1719;border:1px solid #38504c;border-radius:10px;font-size:13px;font-weight:600}
+.director-box select {font:inherit;color:var(--accent);border:1px solid #405352;border-radius:7px;background:#1a2c2d;padding:5px 8px}
+#director-details {grid-column:1/-1;font-weight:400}
+#director-status {color:var(--accent);font:12px var(--mono);margin:12px 0 4px}
+#director-note {font-size:12px;line-height:1.45;color:#afc3bc;margin-bottom:10px}
+.director-box summary {border-top:1px solid var(--border);padding:10px 0;cursor:pointer;color:#dfece7}
+.director-box summary::marker {color:var(--accent)}
+.director-knob {display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;font-size:12px;margin:6px 0 12px}
+.director-knob input {grid-column:1/-1;appearance:none;width:100%;margin:0;height:18px;background:linear-gradient(to right,var(--accent) var(--live,50%),#334846 var(--live,50%)) center/100% 3px no-repeat;cursor:pointer}
+.director-knob input::-webkit-slider-thumb {appearance:none;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #173a35}
+.director-knob output {font:11px var(--mono);color:var(--accent)}
+.director-knob button {border:1px solid #3e5754;border-radius:5px;background:transparent;color:#a6c1bc;font-size:11px;width:48px;padding:3px}
+.director-knob button[aria-pressed=true] {background:var(--accent);color:#132827}
+#reset-director {margin-top:5px}
+.directed #scene {filter:saturate(var(--tone-color,1)) brightness(var(--tone-ambient,1))}
+.directed .composition .spoken {text-shadow:0 0 calc(.32em * var(--tone-glow,1)) rgba(var(--accent-rgb),calc(.68 * var(--tone-glow,1)))}

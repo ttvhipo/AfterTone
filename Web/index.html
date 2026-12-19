@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="stage.css">
   <script src="effects.js" defer></script>
   <script src="direction.js" defer></script>
+  <script src="intelligence.js" defer></script>
   <script src="kinetic.js" defer></script>
   <script src="stage.js" defer></script>
 </head>
@@ -83,6 +84,17 @@
 
   <section id="settings-panel" class="settings-panel" aria-label="Stage settings" hidden>
     <h2>Stage settings</h2>
+    <div class="director-box">
+      <label for="director-mode">Director</label>
+      <select id="director-mode"><option value="classic">Classic</option><option value="intelligent">Intelligent</option><option value="manual">Manual</option></select>
+      <div id="director-details" hidden>
+        <div id="director-status"></div>
+        <div id="director-note"></div>
+        <div id="director-groups"></div>
+        <button id="reset-director" class="soft-button">Reset adjustments</button>
+      </div>
+    </div>
+    <label class="settings-row">Background quality<select id="render-quality"><option value="low">Low</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
     <div class="settings-row">
       <span id="palette-label">Palette</span>
       <div class="palettes" role="group" aria-labelledby="palette-label">

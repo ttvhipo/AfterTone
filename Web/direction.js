@@ -84,7 +84,7 @@ function cameraFor(e) {
   return mode==='auto' ? (e.autoStream?'stream':'follow') : mode;
 }
 function strength() {
-  return ({calm:.46,balanced:1,hype:1.28}[choice('intensity')]||1)*(choice('camera')==='subtle'?.45:1);
+  return ({calm:.46,balanced:1,hype:1.28}[choice('intensity')]||1)*(choice('camera')==='subtle'?.45:1)*mixGain.motion;
 }
 function tempoHit(low,sharp,now) {
   const d=director;
@@ -97,7 +97,7 @@ function tempoHit(low,sharp,now) {
     }
     d.drop=delta>1250 && Number.isFinite(d.lastBeat) && low>.76 ? 1:0;
     if(choice('camera')==='edit' && motion && poster && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      $('focus').animate([{scale:1+.06*strength(),rotate:(sharp>.54?.6:0)+'deg'},{scale:1,rotate:'0deg'}],{duration:154,easing:'ease-out'});
+      $('focus').animate([{scale:1+.06*strength()*mixGain.kick*mixGain.shake,rotate:(sharp>.54?.6:0)*mixGain.shake+'deg'},{scale:1,rotate:'0deg'}],{duration:154,easing:'ease-out'});
     d.lastBeat=now;
   }
   d.beat=low;
@@ -114,6 +114,10 @@ function stageLayout(e) {
     pre:['hero','sandwich','diamond','tilt','cornerRun','pillars','fan'],
     bridge:['quote','center','mirror','typewriter','bookends','shadow']
   }[e.section]||[];
+  if(studioDirector.smart() && e.section==='verse' && !e.dense && n>=3 && n<=7){
+    if(mixGain.motion<.81) return takeFresh(['quote','center','flow'],recentLayouts);
+    if(mixGain.motion>1.02) return takeFresh(['hero','headline','tilt'],recentLayouts);
+  }
   const eligible=pool.filter(x=>{
     if(['bookends','diamond','ring'].includes(x)) return n>=4 && n<=8;
     if(['column','banners','fan','cornerRun'].includes(x)) return n>=3 && n<=5;
@@ -205,7 +209,7 @@ function travel(el,step,animate,remaining) {
   const from=step && path==='wheel'?strip.style.transform:getComputedStyle(strip).transform;
   strip.getAnimations().forEach(a=>a.cancel());
   strip.style.transform=target;
-  if(animate&&step&&path!=='slam') strip.animate([{transform:from},{transform:target}],{duration:clamp(remaining*520||200,70,305),easing:'cubic-bezier(.15,.7,.27,1)'});
+  if(animate&&step&&path!=='slam') strip.animate([{transform:from},{transform:target}],{duration:visualDuration(clamp(remaining*520||200,70,305),"camera"),easing:'cubic-bezier(.15,.7,.27,1)'});
 }
 const actions=new Map();
 for(const [kind,words] of Object.entries({
@@ -234,7 +238,7 @@ function wordGesture(token,event,remaining) {
   if(!takeFresh([kind||"hold"],historyFX)) return false;
   const frames=kind==='fade'?[{opacity:1},{opacity:.22},{opacity:1}]:
     [...(gestures[kind]||['scale(.96)','scale(1.07)']),'none'].map(transform=>({transform}));
-  token.animate(frames,{duration:clamp(remaining*820||280,125,kind?560:1100),easing:'ease-out'});
+  token.animate(frames,{duration:visualDuration(clamp(remaining*820||280,125,kind?560:1100),"word"),easing:'ease-out'});
   if(kind==='boom') scenePulse=2;
   return true;
 }
@@ -251,7 +255,7 @@ function entrance(el,e,remaining) {
   const kind=takeFresh((e.dense?'fade wipe rise split':themes[e.section]||themes.verse).split(' '),historyFX);
   el.dataset.theme=kind||'fade';
   if(!kind) return;
-  const timing={duration:clamp((remaining||.4)*700/(d.bpm>140||d.energy>.68?1.22:1),95,340),easing:'cubic-bezier(.18,.75,.22,1)'};
+  const timing={duration:visualDuration(clamp((remaining||.4)*700/(d.bpm>140||d.energy>.68?1.22:1),95,340),"phrase"),easing:'cubic-bezier(.18,.75,.22,1)'};
   const t=el.tokens[0];
   if(masks[kind]) el.firstElementChild.animate(masks[kind].map(clipPath=>({clipPath})),timing);
   else if(kind==='cascade'||kind==='wave') {
@@ -326,7 +330,7 @@ function moveBoard(el,next) {
     for(const old of [...trail.children]) old.animate([{opacity:.09},{opacity:0}],{duration:160}).onfinish=()=>old.remove();
   }
   while(trail.children.length>=2) trail.firstChild.remove();
-  const duration=clamp((next.duration||1.7)*245,145,next.dense?235:480);
+  const duration=visualDuration(clamp((next.duration||1.7)*245,145,next.dense?235:480),"phrase");
   const timing={duration,easing:'cubic-bezier(.24,.08,.19,1)'};
   for(const old of trail.children) {
     old.animate([{opacity:.12,scale:1},{opacity:.035,scale:.72}],{...timing,fill:'forwards'});
@@ -388,7 +392,7 @@ function moveBoard(el,next) {
   ghost.style.transform=end;ghost.style.opacity='.13';
   ghost.animate([{transform:position+' scale('+fit+')',opacity:1},
     {transform:position+' scale('+fit*.85+')',opacity:.88,offset:.38},{transform:end,opacity:.13}],timing);
-  const linger=ghost.animate([{opacity:.13},{opacity:0}],{delay:duration+1750,duration:1000,fill:'forwards'});
+  const linger=ghost.animate([{opacity:.13},{opacity:0}],{delay:duration+1750*mixGain.linger,duration:1000,fill:'forwards'});
   linger.onfinish=()=>ghost.remove();
   board.animate([{transform:(start==='none'?'':start+' ')+move},
     {transform:'translate('+a*.45+'%,'+b*.45+'%) scale('+(1-.14*k)+') rotate('+dx*k*1.6+'deg)',offset:.44},
