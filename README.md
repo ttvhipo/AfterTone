@@ -8,7 +8,7 @@
   <a href="docs/guide.md">Full guide</a>
 </p>
 
-![The Windowlight demo in Aftertone with amber lighting and animated italic lyrics](docs/windowlight.png)
+[![Silent loop showing Aftertone animating Interpol by RB and Nummeruno in Stack, Split and Quote layouts](docs/interpol.webp)](https://ttvhipo.github.io/AfterTone/interpol.mp4)
 
 **Prefer the previous version?** [Download the last build before 2.0](https://github.com/ttvhipo/AfterTone/releases/download/pre-2.0/Aftertone.exe) or [browse its source](https://github.com/ttvhipo/AfterTone/tree/legacy). The two versions keep separate settings.
 
